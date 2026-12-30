@@ -55,11 +55,10 @@ const code=()=>{const c=chosen();return ['land','built','green'].map(k=>+$('#'+k
 function load(q){const[a,b='']=q.split('~');a.split('_').forEach((v,n)=>{const k=['land','built','green'][n];if(k)$('#'+k).value=+v||''});S.sel.clear();b.split('_').forEach(t=>{const[i,n]=t.split('x');S.sel.add(i);if(n)S.qty[i]=Math.max(1,parseInt(n)||1)})}
 
 /* PDF: نبني صفحات A4 ثم نصورها، فيظهر الخط العربي سليمًا على كل جهاز */
-const MK='<svg viewBox="0 0 374 392" width="36" height="38"><path fill="#245747" d="M0 0H366L268 98H98V294H215V338H61V61H253L277 37H49V343L0 392Z"/><path fill="#245747" d="M374 8V338H313V348H374V392H276V294H337V97L313 121V281H276V106Z"/><path fill="#245747" fill-rule="evenodd" d="M110 110H264V392H17L60 349H227V281H110ZM135 134V255H226V134Z"/></svg>';
 async function pdf(){
  const now=new Date,p2=n=>String(n).padStart(2,'0'),no=`MMK-${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`,date=`${now.getFullYear()}/${p2(now.getMonth()+1)}/${p2(now.getDate())}`;
  const box=$('#pdf');box.innerHTML='';let pg,body;
- const page=()=>{pg=el('div',`<div class="pg"><div class="ph">${MK}<div><b>محمد محجوب محمد خير</b>مهندس معماري أول</div><div class="n">رقم العرض <span dir="ltr">${no}</span><br>التاريخ <span dir="ltr">${date}</span></div></div><div class="bd"></div><div class="ft"><span dir="ltr">+${esc(P.phone)}</span><span dir="ltr">${esc(P.email)}</span><span class="pn"></span></div></div>`);box.append(pg);body=pg.querySelector('.bd')};
+ const page=()=>{pg=el('div',`<div class="pg"><div class="ph"><div class="wm" dir="ltr">MMK</div><div class="n">رقم العرض <span dir="ltr">${no}</span><br>التاريخ <span dir="ltr">${date}</span></div></div><div class="bd"></div><div class="ft"><span>محمد محجوب محمد خير، مهندس معماري أول</span><span dir="ltr">+${esc(P.phone)}</span><span dir="ltr">${esc(P.email)}</span><span class="pn"></span></div></div>`);box.append(pg);body=pg.querySelector('.bd')};
  const fits=()=>body.getBoundingClientRect().bottom<=pg.querySelector('.ft').getBoundingClientRect().top-10;
  /* كل كتلة تبقى متماسكة، وإن لم تتسع تنتقل لصفحة جديدة */
  const add=h=>{const n=el('div','<div>'+h+'</div>');body.append(n);if(!fits()&&body.children.length>1){n.remove();page();body.append(n)}return n};
@@ -76,7 +75,7 @@ async function pdf(){
  if(C&&C.img&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(C.img)){const im=new Image;im.src=C.img;try{await im.decode();add(`<h2>التصور المبدئي للأرض</h2><div style="height:${Math.round(702*im.height/im.width)}px"><img src="${C.img}" alt=""></div><div class="go">المرافق المختارة: ${esc(C.names.join('، '))}. هذا تصور مبدئي لتوضيح الفكرة فقط، والتصميم الفعلي يتطور بعد دراسة الموقع والرفع المساحي.</div>`)}catch(e){}}
  add('<h2>الشروط والملاحظات</h2><ul>'+TERMS().map(x=>`<li>• ${x}</li>`).join('')+'</ul>');
  add('<div class="sg"><div>اعتماد العميل</div><div>اعتماد المهندس</div></div>');
- const vr=add('<div class="go" style="margin-top:14px;color:#245747;text-decoration:underline">افتح هذا العرض على الصفحة للتحقق من السعر</div>');
+ const vr=add('<div class="go" style="margin-top:14px;color:#111;text-decoration:underline">افتح هذا العرض على الصفحة للتحقق من السعر</div>');
  const pgs=[...box.children];pgs.forEach((p,n)=>p.querySelector('.pn').textContent=`صفحة ${n+1} من ${pgs.length}`);
  await document.fonts.ready;
  const doc=new jspdf.jsPDF({unit:'px',format:[794,1123],hotfixes:['px_scaling'],compress:true});doc.setProperties({title:no});
