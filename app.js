@@ -46,7 +46,7 @@ let ready=0;
 const code=()=>{const c=chosen();return ['land','built','green'].map(k=>+$('#'+k).value||0).join('_')+'~'+c.map(i=>i.id+(i.unit!='lump'&&!AREA[i.unit]?'x'+qty(i):'')).join('_')};
 function load(q){const[a,b='']=q.split('~');a.split('_').forEach((v,n)=>{const k=['land','built','green'][n];if(k)$('#'+k).value=+v||''});S.sel.clear();b.split('_').forEach(t=>{const[i,n]=t.split('x');S.sel.add(i);if(n)S.qty[i]=Math.max(1,parseInt(n)||1)})}
 
-/* PDF: غلاف، البنود والأسعار، تصور الأرض، ثم الشروط. نبني صفحات A4 ونصورها فيظهر الخط العربي سليمًا على كل جهاز */
+/* PDF: غلاف، البنود والأسعار، ثم الشروط. نبني صفحات A4 ونصورها فيظهر الخط العربي سليمًا على كل جهاز */
 async function pdf(){
  const now=new Date,p2=n=>String(n).padStart(2,'0'),dt=d=>`${d.getFullYear()}/${p2(d.getMonth()+1)}/${p2(d.getDate())}`,no=`MMK-${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`;
  const end=new Date(now);end.setDate(end.getDate()+(+P.validityDays||0));
@@ -57,19 +57,16 @@ async function pdf(){
  const fits=()=>body.getBoundingClientRect().bottom<=pg.querySelector('.ft').getBoundingClientRect().top-14;
  /* كل كتلة تبقى متماسكة. وإن لم تتسع تنتقل لصفحة جديدة، ويتكرر فوقها رأس الجدول */
  const add=(h,again)=>{const n=el('div','<div>'+h+'</div>');body.append(n);if(!fits()&&body.children.length>1){n.remove();page();if(again)body.append(el('div','<div>'+again+'</div>'));body.append(n)}return n};
- let C=get('mmk-concept2');if(!(C&&C.img&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(C.img)))C=null;if(C){const im=new Image;im.src=C.img;try{await im.decode()}catch(e){C=null}}
  const info=[['العميل',val('name')],['المشروع',val('proj')],['المدينة',val('city')],['الجوال',val('tel')&&L(val('tel'))]].filter(x=>x[1]);
  /* 1. الغلاف */
- raw(`<div class="pg cv ${C?'':'noi'}">${C?`<div class="im" style="background-image:url(${C.img})"></div>`:''}<div class="wm" dir="ltr">MMK</div><div class="ct"><h1>عرض سعر</h1><div class="s">${val('proj')||'خدمات استشارية معمارية وهندسية'}</div><div class="cg">${[['مقدم إلى',val('name')],['رقم العرض',L(no)],['التاريخ',L(dt(now))],['سارٍ حتى',L(dt(end))]].map(x=>`<div><span>${x[0]}</span>${x[1]}</div>`).join('')}</div></div></div>`);
+ raw(`<div class="pg cv noi"><div class="wm" dir="ltr">MMK</div><div class="ct"><h1>عرض سعر</h1><div class="s">${val('proj')||'خدمات استشارية معمارية وهندسية'}</div><div class="cg">${[['مقدم إلى',val('name')],['رقم العرض',L(no)],['التاريخ',L(dt(now))],['سارٍ حتى',L(dt(end))]].map(x=>`<div><span>${x[0]}</span>${x[1]}</div>`).join('')}</div></div></div>`);
  /* 2. العرض: كل البنود والإجمالي في صفحة واحدة */
  page();add('<h1>البنود والأسعار</h1>');
  add(`<div class="cl">${info.concat([['مساحة الأرض',$('#land').value],['مساحة البناء',$('#built').value],['مساحة الحدائق',$('#green').value]].filter(x=>+x[1]).map(x=>[x[0],num(x[1])+' م²'])).map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>`);
  const low=i=>AREA[i.unit]&&i.min&&mn(i)>pr(i)*qty(i),hd='<div class="r h"><div>م</div><div>البند</div><div>الكمية</div><div>سعر الوحدة</div><div>القيمة (ريال)</div></div>';add(hd);
  chosen().forEach((i,n)=>add(`<div class="r"><div>${n+1}</div><div><b>${esc(i.name)}</b>${i.d?`<small>${esc(i.d)}</small>`:''}</div><div>${i.unit=='lump'?'مقطوع':num(qty(i))+' '+esc(uname(i))}</div><div>${num(pr(i))}</div><div>${num(cost(i))}${low(i)?' *':''}</div></div>`,hd));
  add((chosen().some(low)?'<div class="go">* طُبّق الحد الأدنى لقيمة البند.</div>':'')+(t.v?`<div class="tl"><span>المجموع قبل الضريبة</span><span>${num(t.s)} ريال</span></div><div class="tl"><span>ضريبة القيمة المضافة ${P.vat}%</span><span>${num(t.v)} ريال</span></div>`:'')+`<div class="tt"><div>الإجمالي<small>${vt}</small></div><b>${num(t.t)} ريال</b></div>`);
- /* 4. تصور الأرض */
- if(C){page();add('<h1>التصور المبدئي للأرض</h1>');add(`<div style="height:${Math.round(690*.6)}px"><img src="${C.img}" alt=""></div>`);add('<h2>المرافق المختارة</h2><div class="fl">'+C.names.map(n=>`<div>${esc(n)}</div>`).join('')+'</div>');add('<div class="nb">هذا تصور مبدئي لتوضيح الفكرة فقط، وليس التصميم النهائي. بعد زيارة الموقع والرفع المساحي نقدم مقترحات بتفاصيل أكثر وفكرة أقوى.</div>')}
- /* 5. الشروط والاعتماد */
+ /* 3. الشروط والاعتماد */
  page();add('<h1>الشروط والاعتماد</h1>');TERMS().forEach((x,n)=>add(`<div class="tr"><b>${n+1}</b><span>${x}</span></div>`));
  add('<div class="sg">'+['اعتماد العميل','اعتماد المهندس'].map((x,n)=>`<div><h2>${x}</h2>${['الاسم','التوقيع','التاريخ'].map((y,k)=>`<p><span>${y}</span><i>${k?'':n?'محمد محجوب محمد خير':val('name')}</i></p>`).join('')}</div>`).join('')+'</div>');
  add(`<div class="kt"><div><span>للتواصل</span>${L('+'+esc(P.phone))}</div><div><span>البريد</span>${L(esc(P.email))}</div></div>`);
@@ -101,13 +98,12 @@ Object.keys(PRE).forEach(k=>{const b=el('div',`<button type="button">${k}</butto
 const area0=()=>Object.entries(P.areas||{land:10000,built:2268,green:3520}).forEach(([k,v])=>$('#'+k).value=v);area0();
 const old=get('mmk-quote3');if(old){Object.entries(old.f||{}).forEach(([k,v])=>{const e=$('#'+k);if(e&&!(k in P.areas&&JSON.stringify(old.A)!=JSON.stringify(P.areas)))e.value=v});S.sel=new Set(old.sel);S.qty=old.qty||{}}
 const h=decodeURIComponent(location.hash);if(h.startsWith('#q=')){load(h.slice(3));$('#msg').hidden=false;$('#msg').textContent=P.items.some(i=>S.sel.has(i.id))?'هذه بنود عرض محفوظ محسوبة بالأسعار المنشورة حاليًا. قارن الإجمالي بملف PDF.':'صدر هذا العرض بقائمة بنود سابقة. تواصل معنا للتحقق منه.'}
-addEventListener('mmk-concept',e=>{$('#msg').hidden=false;$('#msg').textContent=`تصور الأرض وفيه ${e.detail.names.length} من المرافق سيظهر داخل ملف PDF. اختيار المرافق لا يغيّر الأسعار، فهي محسوبة على المساحات أدناه.`;go('services')});
 /* التبويبات */
-const TB=['land','services','quote'];
-function go(t,keep){document.body.dataset.tab=t;TB.forEach(k=>{const on=k==t;$('#t-'+k).hidden=!on;const b=$('#b-'+k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});scrollTo(0,0);if(!keep)history.replaceState(null,'','#'+t);dispatchEvent(new CustomEvent('mmk-tab',{detail:t}))}
-TB.forEach((k,n)=>{const b=$('#b-'+k);b.onclick=()=>go(k);b.onkeydown=e=>{const d=e.key=='ArrowLeft'?1:e.key=='ArrowRight'?-1:0;if(d){const t=TB[(n+d+3)%3];go(t);$('#b-'+t).focus()}}});
+const TB=['services','quote'];
+function go(t,keep){document.body.dataset.tab=t;TB.forEach(k=>{const on=k==t;$('#t-'+k).hidden=!on;const b=$('#b-'+k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});scrollTo(0,0);if(!keep)history.replaceState(null,'','#'+t)}
+TB.forEach((k,n)=>{const b=$('#b-'+k);b.onclick=()=>go(k);b.onkeydown=e=>{const d=e.key=='ArrowLeft'?1:e.key=='ArrowRight'?-1:0;if(d){const t=TB[(n+d+2)%2];go(t);$('#b-'+t).focus()}}});
 $('#nxt').onclick=()=>go('quote');
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TB.includes(t))go(t,1);else if(t.startsWith('q='))location.reload()});
-if(h.startsWith('#q='))go('quote',1);else go(TB.includes(h.slice(1))?h.slice(1):'land',1);
+if(h.startsWith('#q='))go('quote',1);else go(TB.includes(h.slice(1))?h.slice(1):'services',1);
 $('#f').addEventListener('input',upd);render();ready=1;upd();
 })();
