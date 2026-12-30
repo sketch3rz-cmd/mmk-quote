@@ -20,22 +20,33 @@ const TERMS=()=>['هذا عرض مبدئي حسب المدخلات والبنو�
 P.vat?`يشمل الإجمالي ضريبة القيمة المضافة ${P.vat}%.`:'الأسعار غير شاملة ضريبة القيمة المضافة.',`العرض سارٍ ${P.validityDays} يومًا من تاريخه.`];
 const PRE={'المشروع كامل (البنود 1 إلى 7)':g=>!g.x,'تصميم مبنى':g=>['1','4','8'].includes(g.id)||g.id=='3'&&['3.6'],'مساحة فقط':g=>g.id=='2','ترميم مسجد أو مبنى':g=>g.id=='13'&&['13.1','13.2','13.4']||g.id=='11'&&['11.1','11.2'],'إشراف على التنفيذ':g=>g.id=='12'&&['12.1','12.5','12.6']};
 
+const UN={lump:'مبلغ مقطوع',land:'لكل م² أرض',built:'لكل م² بناء',green:'لكل م² حدائق'};
+const units=()=>[...new Set(['lump','land','built','green','شهر','زيارة','صورة','ساعة',...P.groups.flatMap(g=>g.items.map(i=>i.unit))])];
+const save=()=>put('mmk-prices',P);let tm;
+/* كل إضافة أو حذف يمكن التراجع عنه */
+function change(msg,fn){const was=JSON.stringify(P),sel=[...S.sel];fn();save();render();document.querySelector('.toast')?.remove();clearTimeout(tm);
+ const t=el('div',`<div class="toast" role="status"><span>${esc(msg)}</span><button type="button">تراجع</button></div>`);t.querySelector('button').onclick=()=>{P=JSON.parse(was);S.sel=new Set(sel);save();render();t.remove()};document.body.append(t);tm=setTimeout(()=>t.remove(),9000)}
 function render(){
  const open=new Set([...document.querySelectorAll('details[open]')].map(d=>d.dataset.g)),first=!$('#gs').children.length;
  $('#gs').innerHTML='';let x=0;
  P.groups.forEach((g,n)=>{
-  const its=g.items.filter(i=>EDIT||!i.off);if(!its.length)return;
+  const its=g.items.filter(i=>EDIT||!i.off);if(!its.length&&!EDIT)return;
   if(g.x&&!x++)$('#gs').append(el('div','<h3 class="sub">خدمات استشارية إضافية</h3>'));
   const d=el('div',`<details data-g="${g.id}" ${open.has(g.id)||first&&n==0?'open':''}><summary><i>${g.id}</i><b>${esc(g.name)}</b><span></span></summary><p class="out">المخرجات: ${esc(g.out)}</p><button class="all" type="button"></button></details>`);
   its.forEach(i=>{const st=i.unit!='lump'&&!AREA[i.unit];
-   const r=el('div',`<div class="it" data-i="${i.id}"><input type="checkbox" class="ck" id="c${i.id}"><label for="c${i.id}">${esc(i.name)}</label><div class="m"><span>${num(i.price)} ريال ${i.unit=='lump'?'(مقطوع)':'/ '+esc(uname(i))}</span>${st?`<span class="st"><button type="button" data-d="-1" aria-label="إنقاص العدد">−</button><output></output><button type="button" data-d="1" aria-label="زيادة العدد">+</button></span>`:''}<b></b></div>${EDIT?`<div class="ed"><label>اسم البند<input data-k="name" value="${esc(i.name)}"></label><label>السعر<input type="number" step="any" min="0" data-k="price" value="${i.price}"></label><label>الحد الأدنى<input type="number" min="0" data-k="min" value="${i.min||0}"></label><label>إخفاء عن العميل<input type="checkbox" class="ck" data-k="off" ${i.off?'checked':''}></label></div>`:''}</div>`);
+   const r=el('div',`<div class="it" data-i="${i.id}"><input type="checkbox" class="ck" id="c${i.id}"><label for="c${i.id}">${esc(i.name)}</label><div class="m"><span class="pp">${num(i.price)} ريال ${i.unit=='lump'?'(مقطوع)':'/ '+esc(uname(i))}</span>${st?`<span class="st"><button type="button" data-d="-1" aria-label="إنقاص العدد">−</button><output></output><button type="button" data-d="1" aria-label="زيادة العدد">+</button></span>`:''}<b></b></div>${EDIT?`<div class="ed"><label>اسم البند<input data-k="name" value="${esc(i.name)}"></label><label>السعر (ريال)<input type="number" inputmode="decimal" step="any" min="0" data-k="price" value="${i.price}"></label><label>طريقة الحساب<select data-k="unit">${units().map(u=>`<option value="${esc(u)}" ${u==i.unit?'selected':''}>${esc(UN[u]||'لكل '+u)}</option>`).join('')}</select></label><label ${i.unit=='lump'?'hidden':''}>الحد الأدنى<input type="number" inputmode="numeric" min="0" data-k="min" value="${i.min||0}"></label><button type="button" class="del">حذف البند</button></div>`:''}</div>`);
    r.querySelector('.ck').onchange=e=>{e.target.checked?S.sel.add(i.id):S.sel.delete(i.id);upd()};
    r.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.qty[i.id]=Math.max(1,Math.min(999,qty(i)+ +b.dataset.d));upd()});
-   r.querySelectorAll('[data-k]').forEach(f=>f.onchange=()=>{const k=f.dataset.k;if(k=='off')f.checked?i.off=1:delete i.off;else if(k=='name')i.name=f.value;else i[k]=Math.max(0,+f.value||0);put('mmk-prices',P);render()});
+   r.querySelectorAll('[data-k]').forEach(f=>f.onchange=()=>{const k=f.dataset.k;if(k=='name')i.name=f.value.trim()||'بند بدون اسم';else if(k=='unit'){i.unit=f.value;if(i.unit=='lump')delete i.min}else i[k]=Math.max(0,+f.value||0);save();if(k=='unit')render();else{r.querySelector('label[for]').textContent=i.name;r.querySelector('.pp').textContent=num(i.price)+' ريال '+(i.unit=='lump'?'(مقطوع)':'/ '+uname(i));upd()}});
+   if(EDIT)r.querySelector('.del').onclick=()=>change('حُذف البند: '+i.name,()=>{g.items.splice(g.items.indexOf(i),1);S.sel.delete(i.id)});
    d.append(r)});
-  if(EDIT){const b=el('div','<button class="all" type="button">+ إضافة بند هنا</button>');b.onclick=()=>{const m=Math.max(0,...g.items.map(i=>+i.id.split('.')[1]));g.items.push({id:g.id+'.'+(m+1),name:'بند جديد',unit:'lump',price:0});put('mmk-prices',P);render()};d.append(b)}
+  if(EDIT){const b=el('div',`<div class="ge"><button class="btn" type="button">+ إضافة بند</button><label>اسم القسم<input value="${esc(g.name)}"></label><button class="del" type="button">حذف القسم كاملًا</button></div>`);
+   b.children[0].onclick=()=>{let id;change('أُضيف بند جديد',()=>{g.n=Math.max(g.n||0,...g.items.map(i=>+i.id.split('.')[1]))+1;id=g.id+'.'+g.n;g.items.push({id,name:'بند جديد',unit:'lump',price:0})});const f=document.querySelector(`[data-i="${id}"] [data-k=name]`);f.focus();f.select();f.scrollIntoView({block:'center'})};
+   b.querySelector('input').onchange=e=>{g.name=e.target.value.trim()||'قسم بدون اسم';save();d.querySelector('summary b').textContent=g.name;upd()};
+   b.children[2].onclick=()=>change('حُذف القسم: '+g.name,()=>{P.groups.splice(P.groups.indexOf(g),1);g.items.forEach(i=>S.sel.delete(i.id))});d.append(b)}
   d.querySelector('.all').onclick=()=>{const ids=g.items.filter(i=>!i.off).map(i=>i.id),on=ids.every(i=>S.sel.has(i));ids.forEach(i=>on?S.sel.delete(i):S.sel.add(i));upd()};
   $('#gs').append(d)});
+ if(EDIT){const b=el('div','<button class="btn o" type="button" style="margin-top:20px">+ إضافة قسم جديد</button>');b.onclick=()=>{let id;change('أُضيف قسم جديد',()=>{P.n=Math.max(P.n||0,...P.groups.map(g=>+g.id))+1;id=String(P.n);P.groups.push({id,x:1,name:'قسم جديد',out:'تُحدد مع العميل',items:[]})});const d=document.querySelector(`details[data-g="${id}"]`);d.open=true;d.querySelector('.ge input').focus();d.scrollIntoView({block:'center'})};$('#gs').append(b)}
  $('#terms').innerHTML=TERMS().map(t=>`<li>${t}</li>`).join('');upd();
 }
 const chosen=()=>all().filter(i=>S.sel.has(i.id));
@@ -100,7 +111,7 @@ $('#cls').onclick=()=>$('#dlg').close();
 
 Object.keys(PRE).forEach(k=>{const b=el('div',`<button type="button">${k}</button>`);b.onclick=()=>{S.sel.clear();P.groups.forEach(g=>{const r=PRE[k](g);if(r)g.items.forEach(i=>{if(!i.off&&(r===true||r.includes(i.id)))S.sel.add(i.id)})});upd()};$('#pre').append(b)});
 {const b=el('div','<button type="button">مسح الاختيار</button>');b.onclick=()=>{S.sel.clear();upd()};$('#pre').append(b)}
-if(EDIT){const s=$('#set');s.hidden=false;s.innerHTML=`<h2>تعديل الأسعار</h2><p>التعديل هنا يظهر على جهازك فقط. ليراه العملاء: انسخ الملف، افتح prices.js على GitHub، الصق المحتوى كاملًا ثم احفظ.</p><div class="fields"><label>مدة سريان العرض (يوم)<input type="number" data-s="validityDays" value="${P.validityDays}"></label><label>الضريبة %<input type="number" data-s="vat" value="${P.vat}"></label></div><button class="btn" id="cp">نسخ ملف الأسعار</button><a class="btn o" target="_blank" rel="noopener" href="${esc(P.repo)}/edit/main/prices.js">فتح prices.js على GitHub</a><button class="all" id="rs">الرجوع للأسعار المنشورة</button>`;
+if(EDIT){const s=$('#set');s.hidden=false;s.innerHTML=`<h2>وضع التعديل</h2><p>افتح أي قسم لتغيير السعر أو إضافة بند أو حذفه. التعديل محفوظ على جهازك فقط. ليراه العملاء: انسخ الملف، افتح prices.js على GitHub، الصق المحتوى كاملًا ثم احفظ.</p><div class="fields"><label>مدة سريان العرض (يوم)<input type="number" data-s="validityDays" value="${P.validityDays}"></label><label>الضريبة %<input type="number" data-s="vat" value="${P.vat}"></label></div><button class="btn" id="cp">نسخ ملف الأسعار</button><a class="btn o" target="_blank" rel="noopener" href="${esc(P.repo)}/edit/main/prices.js">فتح prices.js على GitHub</a><button class="all" id="rs">الرجوع للأسعار المنشورة</button>`;
  s.querySelectorAll('[data-s]').forEach(f=>f.onchange=()=>{P[f.dataset.s]=Math.max(0,+f.value||0);put('mmk-prices',P);render()});
  $('#cp').onclick=async()=>{P.updated=new Date().toISOString().slice(0,10);const t='/* وحدات البنود: lump مقطوع | land م² أرض | built م² بناء | green م² حدائق | أو اسم وحدة */\nwindow.MMK_PRICES = '+JSON.stringify(P,null,1)+';\n';try{await navigator.clipboard.writeText(t);$('#cp').textContent='تم النسخ'}catch(e){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download='prices.js';a.click();$('#cp').textContent='تم تنزيل prices.js'}};
  $('#rs').onclick=()=>{try{localStorage.removeItem('mmk-prices')}catch(e){}location.reload()}}
@@ -109,7 +120,7 @@ const h=decodeURIComponent(location.hash);if(h.startsWith('#q=')){load(h.slice(3
 addEventListener('mmk-concept',e=>{['land','built','green'].forEach(k=>$('#'+k).value=e.detail[k]);$('#msg').hidden=false;$('#msg').textContent=`نقلنا المساحات التقديرية من تصور الأرض، ويمكنك تعديلها. التصور وفيه ${e.detail.names.length} من المرافق سيظهر داخل ملف PDF.`;upd();go('services')});
 /* التبويبات */
 const TB=['land','services','quote'];
-function go(t,keep){TB.forEach(k=>{const on=k==t;$('#t-'+k).hidden=!on;const b=$('#b-'+k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});scrollTo(0,0);if(!keep)history.replaceState(null,'','#'+t);dispatchEvent(new CustomEvent('mmk-tab',{detail:t}))}
+function go(t,keep){document.body.dataset.tab=t;TB.forEach(k=>{const on=k==t;$('#t-'+k).hidden=!on;const b=$('#b-'+k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});scrollTo(0,0);if(!keep)history.replaceState(null,'','#'+t);dispatchEvent(new CustomEvent('mmk-tab',{detail:t}))}
 TB.forEach((k,n)=>{const b=$('#b-'+k);b.onclick=()=>go(k);b.onkeydown=e=>{const d=e.key=='ArrowLeft'?1:e.key=='ArrowRight'?-1:0;if(d){const t=TB[(n+d+3)%3];go(t);$('#b-'+t).focus()}}});
 $('#nxt').onclick=()=>go('quote');
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TB.includes(t))go(t,1);else if(t.startsWith('q='))location.reload()});
