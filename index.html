@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عرض سعر — محمد محجوب</title><meta name="description" content="اختر الخدمات الاستشارية التي يحتاجها مشروعك واستخرج عرض السعر ملف PDF"><meta name="theme-color" content="#F7F4EC">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css"></head><body>
+<header class="top"><svg viewBox="0 0 374 392" role="img" aria-label="شعار محمد محجوب"><use href="#mk"/></svg><div><b>محمد محجوب محمد خير</b><small>مهندس معماري أول</small></div><nav><a class="btn o" href="concept.html">تصور الأرض</a></nav></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mk" viewBox="0 0 374 392"><path d="M0 0H366L268 98H98V294H215V338H61V61H253L277 37H49V343L0 392Z"/><path d="M374 8V338H313V348H374V392H276V294H337V97L313 121V281H276V106Z"/><path fill-rule="evenodd" d="M110 110H264V392H17L60 349H227V281H110ZM135 134V255H226V134Z"/></symbol></svg>
+<main class="lay">
+<section class="intro"><h1>احسب تكلفة مشروعك بنفسك</h1><p>اختر البنود التي تحتاجها، والسعر يتحدث أمامك. في النهاية استخرج العرض ملف PDF وأرسله لنا.</p></section>
+<div class="msg" id="msg" hidden></div>
+<section class="set" id="set" hidden></section>
+<section class="land"><div><h2>شاهد أرضك قبل أن نبدأ</h2><p id="cinfo">مجسم تفاعلي مبدئي: اختر المرافق وشاهد كيف يمكن أن تنمو الأرض على مراحل.</p></div><a class="btn" href="concept.html">افتح تصور الأرض</a></section>
+<section><h2>بيانات المشروع</h2><div class="fields" id="f">
+<label class="wide">اسم العميل<input id="name" autocomplete="name"></label>
+<label>رقم الجوال<input id="tel" type="tel" autocomplete="tel" dir="ltr"></label>
+<label>المدينة<input id="city" autocomplete="address-level2"></label>
+<label class="wide">اسم المشروع أو نوعه<input id="proj" placeholder="منتجع، فيلا، مسجد، مبنى تجاري"></label>
+<label>مساحة الأرض (م²)<input id="land" type="number" min="0" inputmode="decimal"></label>
+<label>مساحة البناء (م²)<input id="built" type="number" min="0" inputmode="decimal"></label>
+<label>مساحة الحدائق (م²)<input id="green" type="number" min="0" inputmode="decimal"></label></div></section>
+<section><h2>الخدمات</h2><div class="pre" id="pre" role="group" aria-label="اختيارات جاهزة"></div><div id="gs"></div></section>
+<section><h2>الشروط والملاحظات</h2><ul class="terms" id="terms"></ul></section>
+</main>
+<div class="sum"><div><small id="cnt" aria-live="polite">لم تختر أي بند بعد</small><strong id="tot">0 ريال</strong></div><button class="btn" id="go" disabled>استخراج PDF</button></div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">عرض السعر جاهز</h2><p id="dp"></p><div class="acts"><button class="btn" id="send">إرسال الملف</button><a class="btn o" id="dl">تنزيل PDF</a><a class="btn o" id="wa" target="_blank" rel="noopener">فتح محادثة واتساب</a><button class="all" id="cls">إغلاق</button></div></dialog>
+<div id="pdf" aria-hidden="true"></div>
+<script src="vendor/html2canvas.min.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="prices.js"></script><script src="app.js"></script></body></html>

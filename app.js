@@ -1,0 +1,112 @@
+(()=>{
+const $=s=>document.querySelector(s),el=(t,h)=>{const e=document.createElement(t);e.innerHTML=h;return e.firstElementChild};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const EDIT=new URLSearchParams(location.search).has('edit');
+let P=window.MMK_PRICES;if(EDIT)P=get('mmk-prices')||P;
+const num=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}),AREA={land:'م² أرض',built:'م² بناء',green:'م² حدائق'};
+const S={sel:new Set,qty:{}};
+const all=()=>P.groups.flatMap(g=>g.items.filter(i=>!i.off));
+const qty=i=>i.unit=='lump'?1:AREA[i.unit]?Math.max(0,+$('#'+i.unit).value||0):S.qty[i.id]??i.q??1;
+const cost=i=>Math.round(Math.max(i.price*qty(i),i.min||0));
+const uname=i=>i.unit=='lump'?'مقطوع':AREA[i.unit]||i.unit;
+const TERMS=()=>['هذا عرض مبدئي حسب المدخلات والبنود المختارة، ويُعتمد بعد مراجعة المستندات وزيارة الموقع.',
+'يقدّم المالك مستندات الأرض من الصك والمقاسات والرفع المساحي المتاح ومتطلبات الاستخدام، ويعتمد كل مرحلة كتابيًا.',
+'يُحدّث الجدول الزمني كتابيًا بحسب أثر تأخر المدخلات أو الاعتمادات.',
+'جولات التعديل المتفق عليها 3 مرات لكل مرحلة.',
+'التغييرات التي تتجاوز النطاق أو تستلزم إعادة العمل تُوثّق، ويوافق الطرفان كتابيًا على أثرها في الأتعاب والمدة قبل تنفيذها.',
+'أي خدمة غير مذكورة في بنود العرض، وأعمال التنفيذ، تتطلب اتفاقًا مستقلًا.',
+'الرسوم الحكومية ورسوم المختبرات والجهات غير مشمولة ما لم يُذكر خلاف ذلك.',
+P.vat?`يشمل الإجمالي ضريبة القيمة المضافة ${P.vat}%.`:'الأسعار غير شاملة ضريبة القيمة المضافة.',`العرض سارٍ ${P.validityDays} يومًا من تاريخه.`];
+const PRE={'المشروع كامل (البنود 1 إلى 7)':g=>!g.x,'تصميم مبنى':g=>['1','4','8'].includes(g.id)||g.id=='3'&&['3.6'],'مساحة فقط':g=>g.id=='2','ترميم مسجد أو مبنى':g=>g.id=='13'&&['13.1','13.2','13.4']||g.id=='11'&&['11.1','11.2'],'إشراف على التنفيذ':g=>g.id=='12'&&['12.1','12.5','12.6']};
+
+function render(){
+ const open=new Set([...document.querySelectorAll('details[open]')].map(d=>d.dataset.g)),first=!$('#gs').children.length;
+ $('#gs').innerHTML='';let x=0;
+ P.groups.forEach((g,n)=>{
+  const its=g.items.filter(i=>EDIT||!i.off);if(!its.length)return;
+  if(g.x&&!x++)$('#gs').append(el('div','<h3 class="sub">خدمات استشارية إضافية</h3>'));
+  const d=el('div',`<details data-g="${g.id}" ${open.has(g.id)||first&&n==0?'open':''}><summary><i>${g.id}</i><b>${esc(g.name)}</b><span></span></summary><p class="out">المخرجات: ${esc(g.out)}</p><button class="all" type="button"></button></details>`);
+  its.forEach(i=>{const st=i.unit!='lump'&&!AREA[i.unit];
+   const r=el('div',`<div class="it" data-i="${i.id}"><input type="checkbox" class="ck" id="c${i.id}"><label for="c${i.id}">${esc(i.name)}</label><div class="m"><span>${num(i.price)} ريال ${i.unit=='lump'?'(مقطوع)':'/ '+esc(uname(i))}</span>${st?`<span class="st"><button type="button" data-d="-1" aria-label="إنقاص العدد">−</button><output></output><button type="button" data-d="1" aria-label="زيادة العدد">+</button></span>`:''}<b></b></div>${EDIT?`<div class="ed"><label>اسم البند<input data-k="name" value="${esc(i.name)}"></label><label>السعر<input type="number" step="any" min="0" data-k="price" value="${i.price}"></label><label>الحد الأدنى<input type="number" min="0" data-k="min" value="${i.min||0}"></label><label>إخفاء عن العميل<input type="checkbox" class="ck" data-k="off" ${i.off?'checked':''}></label></div>`:''}</div>`);
+   r.querySelector('.ck').onchange=e=>{e.target.checked?S.sel.add(i.id):S.sel.delete(i.id);upd()};
+   r.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.qty[i.id]=Math.max(1,Math.min(999,qty(i)+ +b.dataset.d));upd()});
+   r.querySelectorAll('[data-k]').forEach(f=>f.onchange=()=>{const k=f.dataset.k;if(k=='off')f.checked?i.off=1:delete i.off;else if(k=='name')i.name=f.value;else i[k]=Math.max(0,+f.value||0);put('mmk-prices',P);render()});
+   d.append(r)});
+  if(EDIT){const b=el('div','<button class="all" type="button">+ إضافة بند هنا</button>');b.onclick=()=>{const m=Math.max(0,...g.items.map(i=>+i.id.split('.')[1]));g.items.push({id:g.id+'.'+(m+1),name:'بند جديد',unit:'lump',price:0});put('mmk-prices',P);render()};d.append(b)}
+  d.querySelector('.all').onclick=()=>{const ids=g.items.filter(i=>!i.off).map(i=>i.id),on=ids.every(i=>S.sel.has(i));ids.forEach(i=>on?S.sel.delete(i):S.sel.add(i));upd()};
+  $('#gs').append(d)});
+ $('#terms').innerHTML=TERMS().map(t=>`<li>${t}</li>`).join('');upd();
+}
+const chosen=()=>all().filter(i=>S.sel.has(i.id));
+const sums=()=>{const s=chosen().reduce((a,i)=>a+cost(i),0),v=Math.round(s*(P.vat||0)/100);return{s,v,t:s+v}};
+function upd(){
+ P.groups.forEach(g=>{const d=document.querySelector(`details[data-g="${g.id}"]`);if(!d)return;const its=g.items.filter(i=>!i.off),on=its.filter(i=>S.sel.has(i.id)),sp=d.querySelector('summary span');
+  sp.className=on.length?'on':'';sp.textContent=on.length?num(on.reduce((a,i)=>a+cost(i),0))+' ريال':its.length+' بنود';
+  d.querySelector('.all').textContent=its.length&&on.length==its.length?'إلغاء اختيار الكل':'اختيار كل بنود القسم';
+  g.items.forEach(i=>{const r=d.querySelector(`[data-i="${i.id}"]`);if(!r)return;r.querySelector('.ck').checked=S.sel.has(i.id);const o=r.querySelector('output');if(o)o.textContent=qty(i);
+   const low=AREA[i.unit]&&(i.min||0)>=i.price*qty(i);r.querySelector('.m b').textContent=(low?(qty(i)?'الحد الأدنى ':'يبدأ من '):'')+num(low&&!i.min?i.price:cost(i))+' ريال'})});
+ const c=chosen(),t=sums();$('#cnt').textContent=c.length?`${c.length} بند · ${P.vat?'شامل الضريبة':'غير شامل الضريبة'}`:'لم تختر أي بند بعد';$('#tot').textContent=num(t.t)+' ريال';$('#go').disabled=!c.length;
+ const f={};['name','tel','city','proj','land','built','green'].forEach(k=>f[k]=$('#'+k).value);if(ready)put('mmk-quote',{f,sel:[...S.sel],qty:S.qty});
+}
+let ready=0;
+const code=()=>{const c=chosen();return ['land','built','green'].map(k=>+$('#'+k).value||0).join('_')+'~'+c.map(i=>i.id+(i.unit!='lump'&&!AREA[i.unit]?'x'+qty(i):'')).join('_')};
+function load(q){const[a,b='']=q.split('~');a.split('_').forEach((v,n)=>{const k=['land','built','green'][n];if(k)$('#'+k).value=+v||''});S.sel.clear();b.split('_').forEach(t=>{const[i,n]=t.split('x');S.sel.add(i);if(n)S.qty[i]=Math.max(1,parseInt(n)||1)})}
+
+/* PDF: نبني صفحات A4 ثم نصورها، فيظهر الخط العربي سليمًا على كل جهاز */
+const MK='<svg viewBox="0 0 374 392" width="36" height="38"><path fill="#245747" d="M0 0H366L268 98H98V294H215V338H61V61H253L277 37H49V343L0 392Z"/><path fill="#245747" d="M374 8V338H313V348H374V392H276V294H337V97L313 121V281H276V106Z"/><path fill="#245747" fill-rule="evenodd" d="M110 110H264V392H17L60 349H227V281H110ZM135 134V255H226V134Z"/></svg>';
+async function pdf(){
+ const now=new Date,p2=n=>String(n).padStart(2,'0'),no=`MMK-${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`,date=`${now.getFullYear()}/${p2(now.getMonth()+1)}/${p2(now.getDate())}`;
+ const box=$('#pdf');box.innerHTML='';let pg,body;
+ const page=()=>{pg=el('div',`<div class="pg"><div class="ph">${MK}<div><b>محمد محجوب محمد خير</b>مهندس معماري أول</div><div class="n">رقم العرض <span dir="ltr">${no}</span><br>التاريخ <span dir="ltr">${date}</span></div></div><div class="bd"></div><div class="ft"><span dir="ltr">+${esc(P.phone)}</span><span dir="ltr">${esc(P.email)}</span><span class="pn"></span></div></div>`);box.append(pg);body=pg.querySelector('.bd')};
+ const fits=()=>body.getBoundingClientRect().bottom<=pg.querySelector('.ft').getBoundingClientRect().top-10;
+ /* كل كتلة تبقى متماسكة، وإن لم تتسع تنتقل لصفحة جديدة */
+ const add=h=>{const n=el('div','<div>'+h+'</div>');body.append(n);if(!fits()&&body.children.length>1){n.remove();page();body.append(n)}return n};
+ page();const v=k=>esc($('#'+k).value.trim())||'غير محدد',ar=k=>+$('#'+k).value?num($('#'+k).value)+' م²':'غير محددة';
+ add('<h1>عرض سعر مبدئي للخدمات الاستشارية</h1>');
+ add(`<div class="cl"><div><span>العميل:</span> ${v('name')}</div><div><span>الجوال:</span> <span dir="ltr" style="color:inherit">${v('tel')}</span></div><div><span>المشروع:</span> ${v('proj')}</div><div><span>المدينة:</span> ${v('city')}</div><div><span>مساحة الأرض:</span> ${ar('land')}</div><div><span>مساحة البناء:</span> ${ar('built')}</div><div><span>مساحة الحدائق:</span> ${ar('green')}</div></div>`);
+ const row=i=>`<div class="r"><div>${esc(i.name)}</div><div>${i.unit=='lump'?'مقطوع':num(qty(i))+' '+esc(uname(i))}</div><div>${num(i.price)}</div><div>${num(cost(i))}${AREA[i.unit]&&i.min&&i.min>i.price*qty(i)?' *':''}</div></div>`;
+ add('<div class="r h"><div>البند</div><div>الكمية</div><div>سعر الوحدة</div><div>الإجمالي (ريال)</div></div>');
+ P.groups.forEach(g=>{const on=g.items.filter(i=>!i.off&&S.sel.has(i.id));if(!on.length)return;
+  add(`<div class="gt"><span>${g.id}. ${esc(g.name)}</span><span style="white-space:nowrap">${num(on.reduce((a,i)=>a+cost(i),0))} ريال</span></div><div class="go">المخرجات: ${esc(g.out)}</div>`+row(on[0]));on.slice(1).forEach(i=>add(row(i)))});
+ const t=sums();
+ add((chosen().some(i=>AREA[i.unit]&&i.min&&i.min>i.price*qty(i))?'<div class="go">* طُبق الحد الأدنى للبند</div>':'')+(t.v?`<div class="tl"><span>المجموع قبل الضريبة</span><span>${num(t.s)} ريال</span></div><div class="tl"><span>ضريبة القيمة المضافة ${P.vat}%</span><span>${num(t.v)} ريال</span></div>`:'')+`<div class="tt"><span>الإجمالي ${t.v?'شامل الضريبة':'غير شامل الضريبة'}</span><b>${num(t.t)} ريال</b></div>`);
+ const C=get('mmk-concept');
+ if(C&&C.img&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(C.img)){const im=new Image;im.src=C.img;try{await im.decode();add(`<h2>التصور المبدئي للأرض</h2><div style="height:${Math.round(702*im.height/im.width)}px"><img src="${C.img}" alt=""></div><div class="go">المرافق المختارة: ${esc(C.names.join('، '))}. هذا تصور مبدئي لتوضيح الفكرة فقط، والتصميم الفعلي يتطور بعد دراسة الموقع والرفع المساحي.</div>`)}catch(e){}}
+ add('<h2>الشروط والملاحظات</h2><ul>'+TERMS().map(x=>`<li>• ${x}</li>`).join('')+'</ul>');
+ add('<div class="sg"><div>اعتماد العميل</div><div>اعتماد المهندس</div></div>');
+ const vr=add('<div class="go" style="margin-top:14px;color:#245747;text-decoration:underline">افتح هذا العرض على الصفحة للتحقق من السعر</div>');
+ const pgs=[...box.children];pgs.forEach((p,n)=>p.querySelector('.pn').textContent=`صفحة ${n+1} من ${pgs.length}`);
+ await document.fonts.ready;
+ const doc=new jspdf.jsPDF({unit:'px',format:[794,1123],hotfixes:['px_scaling'],compress:true});doc.setProperties({title:no});
+ for(let n=0;n<pgs.length;n++){if(n)doc.addPage();const c=await html2canvas(pgs[n],{scale:2,backgroundColor:'#fff',logging:false});doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,794,1123);
+  if(pgs[n].contains(vr)&&/^http/.test(location.protocol)){const a=vr.getBoundingClientRect(),b=pgs[n].getBoundingClientRect();doc.link(a.left-b.left,a.top-b.top,a.width,a.height,{url:location.origin+location.pathname+'#q='+code()})}c.width=0}
+ box.innerHTML='';return{blob:doc.output('blob'),no,t:t.t};
+}
+let out;
+$('#go').onclick=async()=>{
+ document.querySelectorAll('.bad').forEach(e=>e.classList.remove('bad'));document.querySelectorAll('.err').forEach(e=>e.remove());
+ const need=['name','tel'];chosen().forEach(i=>AREA[i.unit]&&!need.includes(i.unit)&&need.push(i.unit));const miss=need.filter(k=>k=='name'||k=='tel'?!$('#'+k).value.trim():!(+$('#'+k).value>0));
+ if(miss.length){miss.forEach(k=>$('#'+k).classList.add('bad'));$('#f').after(el('div','<p class="err" role="alert">أكمل الحقول المحددة بالأحمر حتى يُحسب العرض بدقة.</p>'));$('#'+miss[0]).focus();$('#f').scrollIntoView({block:'center'});return}
+ const b=$('#go');b.disabled=true;b.textContent='جارٍ التجهيز…';
+ try{out=await pdf();const file=new File([out.blob],out.no+'.pdf',{type:'application/pdf'});
+  const a=$('#dl');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(out.blob);a.download=file.name;
+  $('#dp').textContent=`الإجمالي ${num(out.t)} ريال. أرسل الملف لنا لنراجعه معك.`;
+  $('#send').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));$('#send').onclick=()=>navigator.share({files:[file],title:out.no}).catch(()=>{});
+  $('#wa').href=`https://wa.me/${encodeURIComponent(P.phone)}?text=${encodeURIComponent('السلام عليكم، استخرجت عرض السعر رقم '+out.no+' وسأرفق ملف PDF هنا.')}`;
+  $('#dlg').showModal()}catch(e){console.error(e);$('#f').after(el('div','<p class="err" role="alert">تعذر تجهيز الملف. أعد المحاولة، أو افتح الصفحة من متصفح آخر.</p>'));$('#f').scrollIntoView({block:'center'})}
+ b.disabled=false;b.textContent='استخراج PDF'};
+$('#cls').onclick=()=>$('#dlg').close();
+
+Object.keys(PRE).forEach(k=>{const b=el('div',`<button type="button">${k}</button>`);b.onclick=()=>{S.sel.clear();P.groups.forEach(g=>{const r=PRE[k](g);if(r)g.items.forEach(i=>{if(!i.off&&(r===true||r.includes(i.id)))S.sel.add(i.id)})});upd()};$('#pre').append(b)});
+{const b=el('div','<button type="button">مسح الاختيار</button>');b.onclick=()=>{S.sel.clear();upd()};$('#pre').append(b)}
+if(EDIT){const s=$('#set');s.hidden=false;s.innerHTML=`<h2>تعديل الأسعار</h2><p>التعديل هنا يظهر على جهازك فقط. ليراه العملاء: انسخ الملف، افتح prices.js على GitHub، الصق المحتوى كاملًا ثم احفظ.</p><div class="fields"><label>مدة سريان العرض (يوم)<input type="number" data-s="validityDays" value="${P.validityDays}"></label><label>الضريبة %<input type="number" data-s="vat" value="${P.vat}"></label></div><button class="btn" id="cp">نسخ ملف الأسعار</button><a class="btn o" target="_blank" rel="noopener" href="${esc(P.repo)}/edit/main/prices.js">فتح prices.js على GitHub</a><button class="all" id="rs">الرجوع للأسعار المنشورة</button>`;
+ s.querySelectorAll('[data-s]').forEach(f=>f.onchange=()=>{P[f.dataset.s]=Math.max(0,+f.value||0);put('mmk-prices',P);render()});
+ $('#cp').onclick=async()=>{P.updated=new Date().toISOString().slice(0,10);const t='/* وحدات البنود: lump مقطوع | land م² أرض | built م² بناء | green م² حدائق | أو اسم وحدة */\nwindow.MMK_PRICES = '+JSON.stringify(P,null,1)+';\n';try{await navigator.clipboard.writeText(t);$('#cp').textContent='تم النسخ'}catch(e){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download='prices.js';a.click();$('#cp').textContent='تم تنزيل prices.js'}};
+ $('#rs').onclick=()=>{try{localStorage.removeItem('mmk-prices')}catch(e){}location.reload()}}
+const old=get('mmk-quote');if(old){Object.entries(old.f||{}).forEach(([k,v])=>{const e=$('#'+k);if(e)e.value=v});S.sel=new Set(old.sel);S.qty=old.qty||{}}
+const h=decodeURIComponent(location.hash);if(h.startsWith('#q=')){load(h.slice(3));$('#msg').hidden=false;$('#msg').textContent='هذه بنود عرض محفوظ محسوبة بالأسعار المنشورة حاليًا. قارن الإجمالي بملف PDF.'}
+const C=get('mmk-concept');if(C&&C.names)$('#cinfo').textContent=`اخترت ${C.names.length} من المرافق، والتصور سيظهر داخل ملف PDF.`;
+if(h=='#concept'&&C){['land','built','green'].forEach(k=>$('#'+k).value=C[k]);$('#msg').hidden=false;$('#msg').textContent='نقلنا المساحات التقديرية من تصور الأرض، ويمكنك تعديلها.'}
+$('#f').addEventListener('input',upd);render();ready=1;upd();
+})();
