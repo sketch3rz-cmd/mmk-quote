@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* الأسعار من prices.json. نقرأ آخر نسخة من GitHub مباشرة فيظهر تعديل الداشبورد فورًا، وإن تعذر فمن نسخة الموقع */
 const load0=async()=>{const c=new AbortController,t=setTimeout(()=>c.abort(),2500);try{const r=await fetch('https://api.github.com/repos/sketch3rz-cmd/mmk-quote/contents/prices.json?ref=main',{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store',signal:c.signal});if(r.ok)return await r.json()}catch(e){}finally{clearTimeout(t)}return (await fetch('prices.json?t='+Date.now())).json()};
-let P=await load0();P.vat=P.vatIn?0:+P.vat||0;P.validityDays=+P.validityDays||0;
+let P=await load0();P.validityDays=+P.validityDays||0;
 const num=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}),AREA={land:'م² أرض',built:'م² بناء',green:'م² حدائق'};
 const S={sel:new Set,qty:{}};
 const all=()=>P.items;
@@ -21,7 +21,7 @@ const TERMS=()=>['هذا عرض مبدئي حسب المدخلات والبنو�
 'التغييرات التي تتجاوز النطاق أو تستلزم إعادة العمل تُوثّق، ويوافق الطرفان كتابيًا على أثرها في الأتعاب والمدة قبل تنفيذها.',
 'أي خدمة غير مذكورة في بنود العرض، وأعمال التنفيذ، تتطلب اتفاقًا مستقلًا.',
 'الرسوم الحكومية ورسوم المختبرات والجهات غير مشمولة ما لم يُذكر خلاف ذلك.',
-P.vatIn?'الأسعار شاملة ضريبة القيمة المضافة.':P.vat?`يشمل الإجمالي ضريبة القيمة المضافة ${P.vat}%.`:'الأسعار غير شاملة ضريبة القيمة المضافة.',`العرض سارٍ ${P.validityDays} يومًا من تاريخه.`];
+`العرض سارٍ ${P.validityDays} يومًا من تاريخه.`];
 const PRE={'كل التصميمات':i=>!i.solo&&!i.extra,'كل البنود':()=>1};
 const line=i=>`${num(pr(i))} ريال ${i.unit=='lump'?'(مقطوع)':'/ '+esc(uname(i))}`;
 function render(){
@@ -34,11 +34,11 @@ function render(){
  $('#terms').innerHTML=TERMS().map(t=>`<li>${t}</li>`).join('');upd();
 }
 const chosen=()=>all().filter(i=>S.sel.has(i.id));
-const sums=()=>{const s=chosen().reduce((a,i)=>a+cost(i),0),v=Math.round(s*(P.vat||0)/100);return{s,v,t:s+v}};
+const sums=()=>({t:chosen().reduce((a,i)=>a+cost(i),0)});
 function upd(){
  P.items.forEach(i=>{const r=document.querySelector(`[data-i="${i.id}"]`);if(!r)return;r.querySelector('.ck').checked=S.sel.has(i.id);const o=r.querySelector('output');if(o)o.textContent=qty(i);
   const low=AREA[i.unit]&&mn(i)>=pr(i)*qty(i);r.querySelector('.pc b').textContent=(low&&!qty(i)?'يبدأ من ':'')+num(cost(i))+' ريال'});
- const c=chosen(),t=sums();const vt=P.vatIn||P.vat?'شامل الضريبة':'غير شامل الضريبة',tt=num(t.t)+' ريال';$('#cnt').textContent=c.length?`${c.length} بند، ${vt}`:'لم تختر أي بند بعد';$('#tot').textContent=$('#ft').textContent=tt;$('#ht').textContent=c.length?tt:'';$('#fv').textContent='الإجمالي '+vt;$('#go').disabled=$('#nxt').disabled=!c.length;
+ const c=chosen(),t=sums();const tt=num(t.t)+' ريال';$('#cnt').textContent=c.length?`البنود المختارة: ${c.length}`:'لم تختر أي بند بعد';$('#tot').textContent=$('#ft').textContent=tt;$('#ht').textContent=c.length?tt:'';$('#go').disabled=$('#nxt').disabled=!c.length;
  $('#rc').innerHTML=c.length?c.map(i=>`<div><span>${esc(i.name)}</span><span>${num(cost(i))} ريال</span></div>`).join(''):'<div class="e"><span>لم تختر أي بند بعد. ابدأ من تبويب الخدمات.</span></div>';
  const f={};['name','tel','city','proj','land','built','green'].forEach(k=>f[k]=$('#'+k).value);if(ready)put('mmk-quote3',{A:P.areas,f,sel:[...S.sel],qty:S.qty});
 }
@@ -50,7 +50,7 @@ function load(q){const[a,b='']=q.split('~');a.split('_').forEach((v,n)=>{const k
 async function pdf(){
  const now=new Date,p2=n=>String(n).padStart(2,'0'),dt=d=>`${d.getFullYear()}/${p2(d.getMonth()+1)}/${p2(d.getDate())}`,no=`MMK-${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`;
  const end=new Date(now);end.setDate(end.getDate()+(+P.validityDays||0));
- const L=s=>`<bdi dir="ltr">${s}</bdi>`,val=k=>esc($('#'+k).value.trim()),box=$('#pdf'),t=sums(),vt=P.vatIn||t.v?'شامل ضريبة القيمة المضافة':'غير شامل ضريبة القيمة المضافة';
+ const L=s=>`<bdi dir="ltr">${s}</bdi>`,val=k=>esc($('#'+k).value.trim()),box=$('#pdf'),t=sums();
  box.innerHTML='';let pg,body;
  const raw=h=>{pg=el('div',h);box.append(pg);body=pg.querySelector('.bd');return pg};
  const page=()=>raw(`<div class="pg"><div class="ph"><div class="wm" dir="ltr">MMK</div><div class="n">عرض سعر ${L(no)}</div></div><div class="bd"></div><div class="ft"><span>${val('proj')||'عرض سعر للخدمات الاستشارية'}</span><span class="pn"></span></div></div>`);
@@ -65,7 +65,7 @@ async function pdf(){
  add(`<div class="cl">${info.concat([['مساحة الأرض',$('#land').value],['مساحة البناء',$('#built').value],['مساحة الحدائق',$('#green').value]].filter(x=>+x[1]).map(x=>[x[0],num(x[1])+' م²'])).map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>`);
  const low=i=>AREA[i.unit]&&i.min&&mn(i)>pr(i)*qty(i),hd='<div class="r h"><div>م</div><div>البند</div><div>الكمية</div><div>سعر الوحدة</div><div>القيمة (ريال)</div></div>';add(hd);
  chosen().forEach((i,n)=>add(`<div class="r"><div>${n+1}</div><div><b>${esc(i.name)}</b>${i.d?`<small>${esc(i.d)}</small>`:''}</div><div>${i.unit=='lump'?'مقطوع':num(qty(i))+' '+esc(uname(i))}</div><div>${num(pr(i))}</div><div>${num(cost(i))}${low(i)?' *':''}</div></div>`,hd));
- add((chosen().some(low)?'<div class="go">* طُبّق الحد الأدنى لقيمة البند.</div>':'')+(t.v?`<div class="tl"><span>المجموع قبل الضريبة</span><span>${num(t.s)} ريال</span></div><div class="tl"><span>ضريبة القيمة المضافة ${P.vat}%</span><span>${num(t.v)} ريال</span></div>`:'')+`<div class="tt"><div>الإجمالي<small>${vt}</small></div><b>${num(t.t)} ريال</b></div>`);
+ add((chosen().some(low)?'<div class="go">* طُبّق الحد الأدنى لقيمة البند.</div>':'')+`<div class="tt"><div>الإجمالي</div><b>${num(t.t)} ريال</b></div>`);
  /* 3. الشروط والاعتماد */
  page();add('<h1>الشروط والاعتماد</h1>');TERMS().forEach((x,n)=>add(`<div class="tr"><b>${n+1}</b><span>${x}</span></div>`));
  add('<div class="sg">'+['اعتماد العميل','اعتماد المهندس'].map((x,n)=>`<div><h2>${x}</h2>${['الاسم','التوقيع','التاريخ'].map((y,k)=>`<p><span>${y}</span><i>${k?'':n?'محمد محجوب محمد خير':val('name')}</i></p>`).join('')}</div>`).join('')+'</div>');

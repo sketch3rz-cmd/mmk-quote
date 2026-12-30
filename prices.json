@@ -1,7 +1,6 @@
 {
  "updated": "2026-12-30",
  "validityDays": 30,
- "vat": 0,
  "base": 93,
  "meter": 93,
  "areas": {
@@ -109,6 +108,5 @@
    "price": 6500,
    "q": 12
   }
- ],
- "vatIn": true
+ ]
 }
