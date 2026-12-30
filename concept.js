@@ -1,19 +1,19 @@
 (()=>{
 const $=s=>document.querySelector(s),D=MMK_SITE,W=D.w,L=D.d,num=n=>Math.round(n).toLocaleString('en-US');
 const get=()=>{try{return JSON.parse(localStorage.getItem('mmk-concept'))}catch(e){return null}},old=get();
-let stage=old?.stage??3,off=new Set(old?.off||[]),merge=!!old?.merge,sel=null,names=innerWidth>860,top2=false;
+let stage=old?.stage??3,off=new Set(old?.off||[]),merge=!!old?.merge,sel=null,names=innerWidth>820,top2=false;
 const on=f=>f.s<=stage&&!off.has(f.id);
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches,V=$('#v');
 let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){V.insertAdjacentHTML('beforeend','<p style="padding:80px 20px">جهازك لا يدعم عرض المجسم. افتح الصفحة من متصفح آخر.</p>')}
-const G={},labs=[];let sc,cam,oc,gate,T=0,draw=()=>{};
+const G={},labs=[];let sc,cam,oc,gate,draw=()=>{};
 if(R){
 R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;V.prepend(R.domElement);
-sc=new THREE.Scene;sc.background=new THREE.Color('#E6D9BF');sc.fog=new THREE.Fog('#E6D9BF',260,480);
-sc.add(new THREE.HemisphereLight('#FFF6E2','#A98C62',.62));const sun=new THREE.DirectionalLight('#FFEBC8',.82);sun.position.set(-70,95,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-85,right:85,top:85,bottom:-85,near:10,far:260});sun.shadow.bias=-.0006;sc.add(sun);
+sc=new THREE.Scene;sc.background=new THREE.Color('#F3F2EF').convertSRGBToLinear();sc.fog=new THREE.Fog(new THREE.Color('#F3F2EF').convertSRGBToLinear(),230,400);
+sc.add(new THREE.HemisphereLight('#FFFFFF','#CFCBC3',.72));const sun=new THREE.DirectionalLight('#FFF6EA',.55);sun.position.set(-70,95,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-85,right:85,top:85,bottom:-85,near:10,far:260});sun.shadow.bias=-.0006;sc.add(sun);
 cam=new THREE.PerspectiveCamera(36,1,1,700);oc=new THREE.OrbitControls(cam,R.domElement);oc.enableDamping=!RM;oc.maxPolarAngle=1.42;oc.minDistance=45;oc.maxDistance=290;oc.enablePan=true;
 const root=new THREE.Group;root.position.set(-W/2,0,-L/2);sc.add(root);
 const M=(c,o)=>new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear(),...o});
-const m={sand:M('#D3B98A'),out:M('#DCC9A2'),nb:M('#D6C298'),road:M('#6C6A64'),pave:M('#EADFC8'),clay:M('#C99F6C'),clay2:M('#B98A58'),lime:M('#F2E8D4'),dark:M('#4A382A'),wat:M('#3E7F92'),grass:M('#7C9460'),lf:M('#4F7446'),trunk:M('#7D5D41'),line:M('#F3EFE4'),car:M('#E9E6DF'),shade:M('#A63D32')};
+const m={sand:M('#EAE6DE'),out:M('#F3F2EF'),nb:M('#EEECE7'),road:M('#D9D8D4'),pave:M('#FBFAF7'),clay:M('#E3D2BA'),clay2:M('#D6C3A8'),lime:M('#FCFAF5'),dark:M('#6A5A4A'),wat:M('#9FC3CB'),grass:M('#CBD5C0'),lf:M('#5F8370'),trunk:M('#A8957F'),line:M('#FFFFFF'),car:M('#FFFFFF'),shade:M('#A63D32')};
 const box=(p,x,z,w,d,h,mt,y=0)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);b.position.set(x+w/2,y+h/2,z+d/2);b.castShadow=h>.3;b.receiveShadow=true;p.add(b);return b};
 const disc=(p,x,z,r,mt,y,sx=1)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.12,48),mt);c.position.set(x,y,z);c.scale.x=sx;c.receiveShadow=true;p.add(c);return c};
 /* الأرض والشوارع والجوار */
@@ -53,16 +53,15 @@ const at={park:[20,3,12],spine:[X,3,30],water:[X,3,52],palms:[17,7,80],opool:[36
 D.fac.forEach(f=>{const b=f.b&&[f.b.reduce((a,q)=>a+q[0]+q[2]/2,0)/f.b.length,Math.max(...f.b.map(q=>q[4]))+3,f.b.reduce((a,q)=>a+q[1]+q[3]/2,0)/f.b.length];lab(f.n,...(b||at[f.id]),'',f)});
 /* الحركة */
 const goal={p:new THREE.Vector3,t:new THREE.Vector3,on:false};
-const fit=()=>{const w=V.clientWidth,h=V.clientHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()};
+const fit=()=>{const w=V.clientWidth,h=V.clientHeight;if(!w||!h)return;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()};
 const view=(top,now)=>{top2=top;const a=cam.aspect,k=top?Math.max(1,.86/a)*222:Math.max(1.12,1.15/a)*172;goal.t.set(0,0,top?0:4);goal.p.copy(top?new THREE.Vector3(0,k,k*.004):new THREE.Vector3(-.5,.62,.62).multiplyScalar(k));goal.on=true;if(now||RM){cam.position.copy(goal.p);oc.target.copy(goal.t);goal.on=false}$('#c3').setAttribute('aria-pressed',!top);$('#c2').setAttribute('aria-pressed',top)};
-new ResizeObserver(()=>{fit();if(!goal.on&&T<2)view(top2,true)}).observe(V);oc.addEventListener('start',()=>goal.on=false);
+let seen=0;new ResizeObserver(()=>{if(!V.clientWidth)return;fit();if(!seen++)view(top2,true)}).observe(V);oc.addEventListener('start',()=>goal.on=false);
 const v3=new THREE.Vector3;
-const step=()=>{T++;if(goal.on){if(top2){const h=cam.position.clone().sub(goal.p);cam.position.x=goal.p.x+h.x*.8;cam.position.y=goal.p.y+h.y*.9;const z=goal.p.z+h.z*.88;cam.position.z=z}else cam.position.lerp(goal.p,.09);oc.target.lerp(goal.t,.09);if(cam.position.distanceTo(goal.p)<(top2?.12:.5)){cam.position.copy(goal.p);oc.target.copy(goal.t);goal.on=false}}oc.update();
+const step=()=>{requestAnimationFrame(step);if(!V.clientWidth)return;if(goal.on){if(top2){const h=cam.position.clone().sub(goal.p);cam.position.x=goal.p.x+h.x*.8;cam.position.y=goal.p.y+h.y*.9;const z=goal.p.z+h.z*.88;cam.position.z=z}else cam.position.lerp(goal.p,.09);oc.target.lerp(goal.t,.09);if(cam.position.distanceTo(goal.p)<(top2?.12:.5)){cam.position.copy(goal.p);oc.target.copy(goal.t);goal.on=false}}oc.update();
  D.fac.forEach((f,i)=>{const g=G[f.id],t=on(f)?1:.001;g.visible=on(f)||g.scale.y>.02;g.scale.y+=(t-g.scale.y)*(RM?1:.13);if(Math.abs(t-g.scale.y)<.003)g.scale.y=t});
  [G._sep,G._wall].forEach(g=>g.visible=stage>0);gate.position.x+=((merge?X+6:X)-gate.position.x)*(RM?1:.1);
  R.render(sc,cam);const w=V.clientWidth,h=V.clientHeight;
- labs.forEach(l=>{const a=l.f&&sel==l.f.id,s=l.f?on(l.f)&&(names||a):true;v3.copy(l.p).project(cam);const o=s&&v3.z<1&&Math.abs(v3.x)<1&&Math.abs(v3.y)<1;l.e.style.display=o?'':'none';if(o){l.e.className='lb '+(l.f?(a?'a':''):'d');l.e.style.transform=`translate(-50%,-50%) translate(${(v3.x+1)*w/2}px,${(1-v3.y)*h/2}px)`}});
- requestAnimationFrame(step)};
+ labs.forEach(l=>{const a=l.f&&sel==l.f.id,s=l.f?on(l.f)&&(names||a):true;v3.copy(l.p).project(cam);const o=s&&v3.z<1&&Math.abs(v3.x)<1&&Math.abs(v3.y)<1;l.e.style.display=o?'':'none';if(o){l.e.className='lb '+(l.f?(a?'a':''):'d');l.e.style.transform=`translate(-50%,-50%) translate(${l.f?(v3.x+1)*w/2:Math.max(66,Math.min(w-66,(v3.x+1)*w/2))}px,${(1-v3.y)*h/2}px)`}})};
 fit();view(false,true);step();
 $('#c3').onclick=()=>view(false);$('#c2').onclick=()=>view(true);
 /* لمس المرفق في المجسم */
@@ -71,13 +70,13 @@ draw=()=>{const w=V.clientWidth,h=V.clientHeight,ps=cam.position.clone(),pt=oc.t
 }
 const act=()=>D.fac.filter(on),sum=k=>act().reduce((a,f)=>a+(f[k]||0),0);
 function ui(){
- $('#stg').innerHTML=D.stages.map((s,i)=>`<button aria-pressed="${i==stage}">${s}</button>`).join('');[...$('#stg').children].forEach((b,i)=>b.onclick=()=>{stage=i;sel=null;ui()});
+ $('#stg').innerHTML=D.stages.map((s,i)=>`<button class="${i<=stage?'p':''}" aria-pressed="${i==stage}">${s}</button>`).join('');[...$('#stg').children].forEach((b,i)=>b.onclick=()=>{stage=i;sel=null;ui()});
  const f=D.fac.find(f=>f.id==sel&&on(f));$('#nt').innerHTML=f?`<b>${f.n}.</b> ${f.t}`:D.notes[stage];
  $('#n1').textContent=num(sum('gfa'))+' م²';$('#n2').textContent=(act().reduce((a,f)=>a+(f.b||[]).reduce((c,b)=>c+b[2]*b[3],0),0)/(W*L)*100).toFixed(1)+'%';$('#n3').textContent=num(sum('gr'))+' م²';
  $('#fc').innerHTML=D.fac.map(f=>`<button aria-pressed="${on(f)}">${f.n}</button>`).join('');[...$('#fc').children].forEach((b,i)=>b.onclick=()=>{const f=D.fac[i];if(on(f)){off.add(f.id);sel=null}else{off.delete(f.id);if(f.s>stage){D.fac.forEach(o=>{if(o.s>stage&&o.s<=f.s&&o!=f)off.add(o.id)});stage=f.s}sel=f.id}ui()});
  $('#lab').setAttribute('aria-pressed',names);$('#mrg').checked=merge;$('#use').disabled=!act().length;
 }
 $('#lab').onclick=()=>{names=!names;ui()};$('#mrg').onchange=e=>{merge=e.target.checked};
-$('#use').onclick=()=>{const c={stage,off:[...off],merge,names:act().map(f=>f.n),land:Math.round(W*L),built:sum('gfa'),green:sum('gr'),img:draw()||null};try{localStorage.setItem('mmk-concept',JSON.stringify(c))}catch(e){}location.href='index.html#concept'};
+$('#use').onclick=()=>{const c={stage,off:[...off],merge,names:act().map(f=>f.n),land:Math.round(W*L),built:sum('gfa'),green:sum('gr'),img:draw()||null};try{localStorage.setItem('mmk-concept',JSON.stringify(c))}catch(e){}dispatchEvent(new CustomEvent('mmk-concept',{detail:c}))};
 ui();
 })();

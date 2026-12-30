@@ -46,7 +46,8 @@ function upd(){
   d.querySelector('.all').textContent=its.length&&on.length==its.length?'إلغاء اختيار الكل':'اختيار كل بنود القسم';
   g.items.forEach(i=>{const r=d.querySelector(`[data-i="${i.id}"]`);if(!r)return;r.querySelector('.ck').checked=S.sel.has(i.id);const o=r.querySelector('output');if(o)o.textContent=qty(i);
    const low=AREA[i.unit]&&(i.min||0)>=i.price*qty(i);r.querySelector('.m b').textContent=(low?(qty(i)?'الحد الأدنى ':'يبدأ من '):'')+num(low&&!i.min?i.price:cost(i))+' ريال'})});
- const c=chosen(),t=sums();$('#cnt').textContent=c.length?`${c.length} بند · ${P.vat?'شامل الضريبة':'غير شامل الضريبة'}`:'لم تختر أي بند بعد';$('#tot').textContent=num(t.t)+' ريال';$('#go').disabled=!c.length;
+ const c=chosen(),t=sums();const vt=P.vat?'شامل الضريبة':'غير شامل الضريبة',tt=num(t.t)+' ريال';$('#cnt').textContent=c.length?`${c.length} بند، ${vt}`:'لم تختر أي بند بعد';$('#tot').textContent=$('#ft').textContent=tt;$('#ht').textContent=c.length?tt:'';$('#fv').textContent='الإجمالي '+vt;$('#go').disabled=$('#nxt').disabled=!c.length;
+ $('#rc').innerHTML=c.length?P.groups.map(g=>{const o=g.items.filter(i=>!i.off&&S.sel.has(i.id));return o.length?`<div><span>${esc(g.name)}</span><span>${num(o.reduce((a,i)=>a+cost(i),0))} ريال</span></div>`:''}).join(''):'<div class="e"><span>لم تختر أي بند بعد. ابدأ من تبويب الخدمات.</span></div>';
  const f={};['name','tel','city','proj','land','built','green'].forEach(k=>f[k]=$('#'+k).value);if(ready)put('mmk-quote',{f,sel:[...S.sel],qty:S.qty});
 }
 let ready=0;
@@ -106,7 +107,13 @@ if(EDIT){const s=$('#set');s.hidden=false;s.innerHTML=`<h2>تعديل الأسع
  $('#rs').onclick=()=>{try{localStorage.removeItem('mmk-prices')}catch(e){}location.reload()}}
 const old=get('mmk-quote');if(old){Object.entries(old.f||{}).forEach(([k,v])=>{const e=$('#'+k);if(e)e.value=v});S.sel=new Set(old.sel);S.qty=old.qty||{}}
 const h=decodeURIComponent(location.hash);if(h.startsWith('#q=')){load(h.slice(3));$('#msg').hidden=false;$('#msg').textContent='هذه بنود عرض محفوظ محسوبة بالأسعار المنشورة حاليًا. قارن الإجمالي بملف PDF.'}
-const C=get('mmk-concept');if(C&&C.names)$('#cinfo').textContent=`اخترت ${C.names.length} من المرافق، والتصور سيظهر داخل ملف PDF.`;
-if(h=='#concept'&&C){['land','built','green'].forEach(k=>$('#'+k).value=C[k]);$('#msg').hidden=false;$('#msg').textContent='نقلنا المساحات التقديرية من تصور الأرض، ويمكنك تعديلها.'}
+addEventListener('mmk-concept',e=>{['land','built','green'].forEach(k=>$('#'+k).value=e.detail[k]);$('#msg').hidden=false;$('#msg').textContent=`نقلنا المساحات التقديرية من تصور الأرض، ويمكنك تعديلها. التصور وفيه ${e.detail.names.length} من المرافق سيظهر داخل ملف PDF.`;upd();go('services')});
+/* التبويبات */
+const TB=['land','services','quote'];
+function go(t,keep){TB.forEach(k=>{const on=k==t;$('#t-'+k).hidden=!on;const b=$('#b-'+k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});scrollTo(0,0);if(!keep)history.replaceState(null,'','#'+t);dispatchEvent(new CustomEvent('mmk-tab',{detail:t}))}
+TB.forEach((k,n)=>{const b=$('#b-'+k);b.onclick=()=>go(k);b.onkeydown=e=>{const d=e.key=='ArrowLeft'?1:e.key=='ArrowRight'?-1:0;if(d){const t=TB[(n+d+3)%3];go(t);$('#b-'+t).focus()}}});
+$('#nxt').onclick=()=>go('quote');
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TB.includes(t))go(t,1);else if(t.startsWith('q='))location.reload()});
+if(h.startsWith('#q='))go('quote',1);else go(TB.includes(h.slice(1))?h.slice(1):EDIT?'services':'land',1);
 $('#f').addEventListener('input',upd);render();ready=1;upd();
 })();
