@@ -82,7 +82,7 @@ async function pdf(){
   add(`<div class="gt"><span>${g.id}. ${esc(g.name)}</span><span style="white-space:nowrap">${num(on.reduce((a,i)=>a+cost(i),0))} ريال</span></div><div class="go">المخرجات: ${esc(g.out)}</div>`+row(on[0]));on.slice(1).forEach(i=>add(row(i)))});
  const t=sums();
  add((chosen().some(i=>AREA[i.unit]&&i.min&&i.min>i.price*qty(i))?'<div class="go">* طُبق الحد الأدنى للبند</div>':'')+(t.v?`<div class="tl"><span>المجموع قبل الضريبة</span><span>${num(t.s)} ريال</span></div><div class="tl"><span>ضريبة القيمة المضافة ${P.vat}%</span><span>${num(t.v)} ريال</span></div>`:'')+`<div class="tt"><span>الإجمالي ${t.v?'شامل الضريبة':'غير شامل الضريبة'}</span><b>${num(t.t)} ريال</b></div>`);
- const C=get('mmk-concept');
+ const C=get('mmk-concept2');
  if(C&&C.img&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(C.img)){const im=new Image;im.src=C.img;try{await im.decode();add(`<h2>التصور المبدئي للأرض</h2><div style="height:${Math.round(702*im.height/im.width)}px"><img src="${C.img}" alt=""></div><div class="go">المرافق المختارة: ${esc(C.names.join('، '))}. هذا تصور مبدئي لتوضيح الفكرة فقط، والتصميم الفعلي يتطور بعد دراسة الموقع والرفع المساحي.</div>`)}catch(e){}}
  add('<h2>الشروط والملاحظات</h2><ul>'+TERMS().map(x=>`<li>• ${x}</li>`).join('')+'</ul>');
  add('<div class="sg"><div>اعتماد العميل</div><div>اعتماد المهندس</div></div>');
